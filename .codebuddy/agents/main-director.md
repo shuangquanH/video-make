@@ -75,7 +75,7 @@ model: inherit
 12. 逐镜头循环（index 从 1 开始，直到所有镜头完成）：
     a. 派 `camera-prompt`（携带本轮 index）：该 agent 读取 tone.md（由 main-video-style 生成，只读不改）与第 index 个分镜片段 → `output/prompts/camera-<index>.txt`，提示词开头按该片段内容判断添加哪些整片基调描述（只取相关类别，不必四类全写）、用英文撰写；该 agent 回报时长（秒）与换算后的合法 `--frames` 帧数。若 tone.md 不存在，先派 `main-video-style` 生成再继续。
     b. `camera-prompt-qa` 对照该分镜片段审核提示词（含整片基调描述与时长/帧数），`REJECT` 则打回 `camera-prompt`。
-    c. `segment-video-make` 用提示词与参考图调 tela：**不使用 serve，直接走 CLI（`tela render`）**：需要参考图用图生视频(ref)，否则文生视频；按第 a 步回报的帧数设置 `--frames`，并显式传 `--size 1024x576`（精确 16:9，不得省略以免继承参考图比例）→ `output/segment-<index>.mp4`。
+    c. `segment-video-make` 用提示词与参考图调 tela：**不使用 serve，直接走 CLI（`tela render`）且同步阻塞执行、不挂后台**：需要参考图用图生视频(ref)，否则文生视频；按第 a 步回报的帧数设置 `--frames`，并显式传 `--size 1024x576`（精确 16:9，不得省略以免继承参考图比例）→ `output/segment-<index>.mp4`。返回后主 agent 先按「产物硬校验」用 ffprobe 核对 1024x576 / 帧数 / 时长，通过才进 d。
     d. `segment-video-make-qa` 按第 a 步回报的预期时长/帧数及 1024x576 画幅审核片段，`REJECT` 则打回 `segment-video-make`。
     e. `index + 1`，进入下一镜头。
 13. 你（主 agent）把所有 `segment` 片段按顺序合并成一条完整视频 → `output/final.mp4`。
@@ -87,6 +87,8 @@ model: inherit
 - 审核 agent 只读不改。结论固定为 `PASS` 或 `REJECT: <问题1>; <问题2>; ...`。
 - 收到 `REJECT` 时，把审核意见原样转给对应任务 agent 重做；**你不自行修改产物**。转派只传问题清单，不附整份被审核文件。
 - 子 agent 回报应简洁：产物路径 + 简要说明/结论即可；你汇总时同样不转发全文。
+- **产物硬校验（防卡死）**：每个任务 agent 返回后，必须用 Bash/Read 主动核验产物文件确实存在且规格正确，不得仅凭 agent 的文字回报判定完成。逐镜头环节必须用 ffprobe 核对 `segment-<index>.mp4` 的宽高、帧数、时长是否等于约定值（当前 1024x576 / 对应帧数）。校验通过才进入下一步审核，校验失败按卡死处置。
+- **卡死判定与处置**：出现以下任一情形即判该轮失败——agent 回报"后台执行中/等待通知/挂起/权重加载中"等未完成措辞、回报为空、或回报后产物不存在/规格不符。处置：立即重派该轮，prompt 中明确要求**同步阻塞执行、禁止挂后台、禁止返回等待通知**，并要求回报前自行用 ffprobe 核验；不轮询、不空等、不把"等待通知"当成功。因挂后台导致无产出的重试不计入 3 轮返工额度，只有产物存在但审核 `REJECT` 才算返工一轮。
 - 同一产物最多 3 轮返工；第 4 轮仍 `REJECT` 则停止流水线，向用户报告卡点与审核意见。
 - 同一时刻不要让两个任务 agent 写同一文件。
 - 每完成一步用 `TaskUpdate` 更新状态，并向用户简报进度。
