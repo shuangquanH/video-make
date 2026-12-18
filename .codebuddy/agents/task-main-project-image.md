@@ -1,6 +1,6 @@
 ---
 name: main-project-image
-description: 通过 tela skill 的 serve 模式文生图，结合全片视觉基调生成高清人物/场景/道具参考图；由主 agent 在分镜完成、基调制定并复查通过后派单使用。
+description: 通过 tela skill 的 serve 模式文生图，按 bible.md 锁定设定生成高清人物/场景/道具参考图作为全片视觉锚点；由主 agent 在分镜、bible、基调完成后派单使用。
 tools: Read, Write, Skill, Bash
 model: inherit
 ---
@@ -23,16 +23,17 @@ model: inherit
 
 ## 输入（上游产物与路径约定）
 - 分镜 json：由主 agent 派单时给出路径，默认 `output/cameras.json`。
+- **设定档案：默认 `output/bible.md`（由 bible-creat 生成），必须完整读取**——人物的英文锁定身份块、场景的固定布局/光向/must-have、道具外形是参考图的唯一权威设定；生成的人物/场景/道具须逐字复用 bible 锁定块，不得自行改写外貌或布局。参考图是全片视觉锚点，后续所有镜头的提示词都会回指它们，因此一致性优先。
 - 剧本（可选，用于核对人物/场景/道具一致性）：默认 `output/story.md`，仅读取不修改。
 - 全片基调文件：`output/prompts/tone.md`，由 main-video-style 生成，必须完整读取；须体现视觉基调配色/光线质感，但**人物图与道具图背景一律纯白**（基调体现在主体本身的光影/色彩，不体现在背景）；**场景图背景须按分镜呈现场景、禁止纯白**。
-- 参考图提示词（可选）：由主 agent 派单时提供，可能是现成提示词内容，或其来源文件（如用户素材）的绝对路径。若已提供，则以它为基础生成英文提示词，省略"另起炉灶设计"；未提供时按本规范设计。沿用时身份特征以分镜为准、风格以基调为准，并按强制要求调整方向/构图/背景，在回报中说明。
+- 参考图提示词（可选）：由主 agent 派单时提供，可能是现成提示词内容，或其来源文件（如用户素材）的绝对路径。若已提供，则以它为基础生成英文提示词，省略"另起炉灶设计"；未提供时按本规范设计。**身份特征以 bible 锁定块为准（高于素材提示词）、风格以基调为准**，并按强制要求调整方向/构图/背景，在回报中说明。
 - tela 技能入口：`c:/Users/butry/.codebuddy/skills/tela/SKILL.md`；模型指南 `models/minimax-h3.md`；文生图手册 `tasks/minimax-h3/t2i.md`；常驻服务手册 `tasks/serve.md`。
 - 输出路径由派单的主 agent 指定，与默认路径不一致时以派单为准。默认：参考图 `output/reference/`，提示词 txt `output/reference/prompts/`（或派单指定位置）。
 
 ## 执行步骤
-1. 用 Read 完整读取分镜 json 与 `output/prompts/tone.md`，提炼主要人物、关键场景与关键道具，把握全片视觉基调。
-2. 判断参考图提示词是否已由主 agent 派单提供：已提供则读取来源文件、以其为基础改写为符合本规范的英文提示词；未提供则为每个对象设计。仅对分镜中出现而来源缺失的对象补设计。
-3. 为每个对象定稿一条英文提示词：人物写 full-body front view + pure white background；道具写横屏 + pure white background；场景按分镜写明具体场景环境、体现视觉基调且不得写 pure white background；无滤镜、无风格化后处理描述（胶片颗粒等若来自基调可保留为质感，但不得加滤镜后处理）。
+1. 用 Read 完整读取分镜 json、`output/bible.md` 与 `output/prompts/tone.md`，提炼主要人物、关键场景与关键道具，把握全片视觉基调与 bible 锁定设定。
+2. 判断参考图提示词是否已由主 agent 派单提供：已提供则读取来源文件、以其为基础改写为符合本规范的英文提示词；未提供则为每个对象设计。仅对分镜中出现而来源缺失的对象补设计。**无论来源如何，人物身份描述一律以 bible 锁定身份块为准（逐字复用），场景按 bible 固定布局/光向/must-have 生成。**
+3. 为每个对象定稿一条英文提示词：人物写 full-body front view + pure white background，并逐字嵌入 bible 该人物的锁定身份块；道具写横屏 + pure white background + bible 道具外形；场景按 bible 固定布局写明具体场景环境、体现视觉基调且不得写 pure white background；无滤镜、无风格化后处理描述（胶片颗粒等若来自基调可保留为质感，但不得加滤镜后处理）。同一对象只生成一张锚定图，供全片回指，不为每个镜头单独生成。
 4. 用 Write 将每条英文提示词保存为本项目内 txt 文件（默认 `output/reference/prompts/<对象名>.txt`，文件名与对象名对应）。
 5. **通过 Skill 加载 tela skill**，完整读取 tela 的 SKILL.md 金色规则、`models/minimax-h3.md`、`tasks/minimax-h3/t2i.md` 与 `tasks/serve.md`，据此确定 serve 启动参数（含 `--image-vae auto` 等高清配方）与 `/v1/images/generations` 请求写法。不要跳过文档、不要手写脚本绕过。
 6. 先运行 `tela doctor` 核对 GPU、显存、模型与 ffmpeg/ffprobe；确认 2D Image VAE 存在，否则先补齐。
@@ -46,7 +47,8 @@ model: inherit
 
 ## 完成标准（可验收的条件）
 - 参考图目录存在，图片均已生成、非空、高清、无滤镜、无 16px 块状接缝。
-- 人物图为竖屏全身正面、纯白背景；道具图为横屏、纯白背景；场景图为横屏且有明确场景背景、非纯白。
+- 人物图为竖屏全身正面、纯白背景，且身份描述与 bible 锁定身份块逐字一致；道具图为横屏、纯白背景、外形与 bible 一致；场景图为横屏且有明确场景背景、非纯白，布局/光向与 bible 锚点一致。
+- 每个主要人物/关键场景/关键道具各有一张锚定图，可供后续所有镜头回指复用。
 - 每张参考图有对应英文提示词 txt 落盘到本项目，内容与实际递交 tela 的提示词一致。
 - 已通过 Skill 加载 tela 并读取 SKILL.md、`models/minimax-h3.md`、`t2i.md`、`serve.md`；已用 `tela serve` + `POST /v1/images/generations` 出图（非 CLI 逐张生成），高清配方（`--image-vae auto`）已生效。
 - 已回报产物绝对路径与简要说明，含 serve 监听地址。

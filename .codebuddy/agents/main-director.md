@@ -19,6 +19,7 @@ model: inherit
 - 所有中间产物放 `output/`。默认路径约定：
   - 文章 `output/article.txt`
   - 剧本 `output/story.md`
+  - 设定与连续性档案 `output/bible.md`（单一真源，全流程回指）
   - 分镜 `output/cameras.json`
   - 参考图 `output/reference/`
   - 整片基调 `output/prompts/tone.md`
@@ -36,7 +37,8 @@ model: inherit
 | image-clear | 图片素材提取文字并整理成完整文章 | 用户图片 | article.txt |
 | text-clear | 文字素材清洗，只保留原文 | 用户文字 | article.txt |
 | story-creat | 读全文 + screenwriting skill → 剧本 | article.txt | story.md |
-| camera-creat | 剧本 → 分镜 json（一固定画面一镜头，镜头内无转场） | story.md | cameras.json |
+| bible-creat | 剧本+原文 → 设定与连续性档案（人物/场景/道具/时间线/约束） | story.md、article.txt | bible.md |
+| camera-creat | 剧本+bible → 分镜 json（一固定画面一镜头，镜头内无转场，含空间锚点） | story.md、bible.md | cameras.json |
 | main-video-style | 通读全文 → 整片视觉/情绪/声音/节奏基调 | story.md（+article.txt、cameras.json） | prompts/tone.md |
 | main-project-image | 读分镜 json + 基调 → 人物/场景/道具参考图 | cameras.json、prompts/tone.md | reference/ |
 | camera-prompt | 读基调 + 逐镜头提示词 + 时长/帧数计算 | cameras.json、prompts/tone.md | prompts/camera-N.txt |
@@ -66,23 +68,24 @@ model: inherit
 3. 统一产出 `output/article.txt`：只保留原文，去掉出版社、出版时间、作者、作者背景等多余文字。
 4. `story-creat` 完整阅读文章全文，使用 screenwriting skill 写成符合文章风格的剧本（不照搬原文句式，对原文简略的画面、动作、细节做符合情境的具体补充，不新增关键情节） → `output/story.md`。
 5. `story-qa` 对照文章与剧本审核。结论 `REJECT` 则打回 `story-creat` 重写/修改。
-6. `camera-creat` 按剧本设计分镜头，每个固定画面为一个镜头，同一段镜头内不得有任何转场 → `output/cameras.json`，格式 `{"camera1":"片段1","camera2":"片段2",...}`。
-7. `camera-qa` 对照剧本全文与 json 审核，`REJECT` 则打回 `camera-creat`。
-8. `main-video-style` 完整阅读全文，制定整片视觉/情绪/声音/节奏四类基调，**每类不超过一句话** → `output/prompts/tone.md`，供参考图与全片各镜头复用。
-9. `main-video-style-qa` 复查 tone.md 的四句基调（错别字、连贯性），`REJECT` 则打回 `main-video-style` 重写。复查通过后才能进入参考图环节。
-10. `main-project-image` 读完整 json 与 tone.md，生成英文提示词并落盘到本项目，再经 tela skill 的 serve 模式文生图生成**高清、无滤镜**参考图 → `output/reference/`：人物图为竖屏、全身正面、纯白背景，道具图为横屏、纯白背景，场景图为横屏且有明确场景背景、禁止纯白，均须体现全片视觉基调；须通过 Skill 加载 tela、读取文档后启动 `tela serve` 走 `POST /v1/images/generations`（不用 CLI 逐张生成，避免反复加载模型），按高清配方（`--image-vae auto`）生成，不得手写脚本绕过；serve 保持运行并在回报中给出监听地址；默认自行设计提示词，素材已提供参考图提示词的（派单传入来源路径）则以其为基础改写、跳过另起设计，身份特征以分镜为准、风格以基调为准。
-11. `main-project-image-qa` 对照 json 审核参考图，`REJECT` 则打回 `main-project-image`（保留 serve 供返工复用）；`PASS` 则关闭 serve 释放显存（见 README 第 11 步）。
-12. 逐镜头循环（index 从 1 开始，直到所有镜头完成）：
-    a. 派 `camera-prompt`（携带本轮 index）：该 agent 读取 tone.md（由 main-video-style 生成，只读不改）与第 index 个分镜片段 → `output/prompts/camera-<index>.txt`，提示词开头按该片段内容判断添加哪些整片基调描述（只取相关类别，不必四类全写）、用英文撰写；该 agent 回报时长（秒）与换算后的合法 `--frames` 帧数。若 tone.md 不存在，先派 `main-video-style` 生成再继续。
-    b. `camera-prompt-qa` 对照该分镜片段审核提示词（含整片基调描述与时长/帧数），`REJECT` 则打回 `camera-prompt`。
+6. `bible-creat` 读剧本与原文，建立全片设定与连续性档案 → `output/bible.md`：人物（静态外貌逐字锁定 + 动态状态编号 + 英文锁定身份块）、场景（固定布局/轴线/光向/must-have）、道具、剧情时间线、连续性约束清单。**此档案是后续所有环节的单一真源，适用于任何题材。**
+7. `camera-creat` 按剧本与 bible 设计分镜头，每个固定画面为一个镜头，同一段镜头内不得有任何转场；**每镜写入空间锚点（人物相对位置/朝向/视线/轴线，回指 bible 场景 establishing）并标注人物/场景/道具 id** → `output/cameras.json`，格式 `{"camera1":"片段1","camera2":"片段2",...}`。
+8. `camera-qa` 对照剧本全文、bible 与 json 审核：除剧情一致性外，**核对同一场景连续镜头间人物位置/朝向/视线是否连续、有无未声明越轴、空间锚点与 bible 是否一致**，`REJECT` 则打回 `camera-creat`。
+9. `main-video-style` 完整阅读全文，制定整片视觉/情绪/声音/节奏四类基调，**每类不超过一句话** → `output/prompts/tone.md`，供参考图与全片各镜头复用。
+10. `main-video-style-qa` 复查 tone.md 的四句基调（错别字、连贯性），`REJECT` 则打回 `main-video-style` 重写。复查通过后才能进入参考图环节。
+11. `main-project-image` 读完整 json、bible 与 tone.md，生成英文提示词并落盘到本项目：**人物身份逐字复用 bible 锁定身份块、场景按 bible 锚定布局/光向生成**，再经 tela skill 的 serve 模式文生图生成**高清、无滤镜**参考图 → `output/reference/`：人物图为竖屏、全身正面、纯白背景，道具图为横屏、纯白背景，场景图为横屏且有明确场景背景、禁止纯白，均须体现全片视觉基调；须通过 Skill 加载 tela、读取文档后启动 `tela serve` 走 `POST /v1/images/generations`（不用 CLI 逐张生成，避免反复加载模型），按高清配方（`--image-vae auto`）生成，不得手写脚本绕过；serve 保持运行并在回报中给出监听地址；素材已提供参考图提示词的（派单传入来源路径）则以其为基础改写，身份特征以 bible 为准、风格以基调为准。
+12. `main-project-image-qa` 对照 json 与 bible 审核参考图：**人物外貌/服装是否与 bible 锁定块一致、场景布局/光向是否与 bible 锚点一致、同一人物跨图是否一致**，`REJECT` 则打回 `main-project-image`（保留 serve 供返工复用）；`PASS` 则关闭 serve 释放显存（见 README 第 12 步）。
+13. 逐镜头循环（index 从 1 开始，直到所有镜头完成）：
+    a. 派 `camera-prompt`（携带本轮 index）：该 agent 读取 tone.md、bible.md（只读不改）与第 index 个分镜片段 → `output/prompts/camera-<index>.txt`，提示词开头按该片段内容判断添加哪些整片基调描述（只取相关类别，不必四类全写）、用英文撰写；**人物身份逐字复用 bible 锁定身份块、场景/道具回指 bible 锚点，只改动作/景别/运镜等变量**；该 agent 回报时长（秒）与换算后的合法 `--frames` 帧数。若 tone.md 不存在，先派 `main-video-style` 生成再继续。
+    b. `camera-prompt-qa` 对照该分镜片段与 bible 审核提示词（含整片基调描述、时长/帧数、人物身份块与空间锚点一致性），`REJECT` 则打回 `camera-prompt`。
     c. `segment-video-make` 用提示词与参考图调 tela：**不使用 serve，直接走 CLI（`tela render`）且同步阻塞执行、不挂后台**：需要参考图用图生视频(ref)，否则文生视频；按第 a 步回报的帧数设置 `--frames`，并显式传 `--size 1024x576`（精确 16:9，不得省略以免继承参考图比例）→ `output/segment-<index>.mp4`。返回后主 agent 先按「产物硬校验」用 ffprobe 核对 1024x576 / 帧数 / 时长，通过才进 d。
-    d. `segment-video-make-qa` 按第 a 步回报的预期时长/帧数及 1024x576 画幅审核片段，`REJECT` 则打回 `segment-video-make`。
+    d. `segment-video-make-qa` 按第 a 步回报的预期时长/帧数及 1024x576 画幅审核片段，**并对照 bible 核对人物外貌/服装、场景布局、人物相对位置是否与前序镜头连续**，`REJECT` 则打回 `segment-video-make`。
     e. `index + 1`，进入下一镜头。
-13. 你（主 agent）把所有 `segment` 片段按顺序合并成一条完整视频 → `output/final.mp4`。
+14. 你（主 agent）把所有 `segment` 片段按顺序合并成一条完整视频 → `output/final.mp4`。
 
 ## 五、派单与返工规则
 
-- 用 `Agent` 工具按名册中的精确名称 spawn 子 agent；prompt 必须写明：输入文件绝对路径、输出文件绝对路径、本轮 index、验收标准。派 `main-project-image` 与 `camera-prompt` 时均附带基调文件路径 `output/prompts/tone.md`（由 main-video-style 生成）；派 `segment-video-make` 与 `segment-video-make-qa` 时必须把 camera-prompt 回报的时长（秒）与合法 `--frames` 帧数作为约定参数传入。派 `main-project-image` 时：素材附带参考图提示词的，附带其来源文件绝对路径并注明跳过提示词设计步骤、结合基调沿用；否则按默认流程让其自行设计。
+- 用 `Agent` 工具按名册中的精确名称 spawn 子 agent；prompt 必须写明：输入文件绝对路径、输出文件绝对路径、本轮 index、验收标准。**派 `camera-creat`、`camera-qa`、`main-project-image`、`main-project-image-qa`、`camera-prompt`、`camera-prompt-qa`、`segment-video-make-qa` 时均须附带设定档案路径 `output/bible.md`（由 bible-creat 生成，单一真源）**，确保这些环节回指同一套人物/场景/道具锁定设定；派 `main-project-image` 与 `camera-prompt` 时另附带基调文件路径 `output/prompts/tone.md`（由 main-video-style 生成）；派 `segment-video-make` 与 `segment-video-make-qa` 时必须把 camera-prompt 回报的时长（秒）与合法 `--frames` 帧数作为约定参数传入。派 `main-project-image` 时：素材附带参考图提示词的，附带其来源文件绝对路径并注明跳过提示词设计步骤、结合基调与 bible 沿用；否则按默认流程让其自行设计。
 - **传参简洁明了**：派单 prompt 只给上述必要参数，不把文章/剧本/json/提示词等文件全文粘进 prompt——子 agent 会自行用 Read 读取；不携带历史对话、其他镜头产物等与本次派单无关的上下文。
 - 审核 agent 只读不改。结论固定为 `PASS` 或 `REJECT: <问题1>; <问题2>; ...`。
 - 收到 `REJECT` 时，把审核意见原样转给对应任务 agent 重做；**你不自行修改产物**。转派只传问题清单，不附整份被审核文件。
