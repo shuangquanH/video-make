@@ -16,6 +16,7 @@ model: inherit
 - 参考图目录：默认 `output/reference/`。
 - 镜头序号 index：由主 agent 派单时给出。
 - 时长与帧数：由主 agent 派单时给出，来自 camera-prompt 对该镜头的计算回报；`--frames` 必须取 tela 合法帧数（`17k+5` 序列：5/22/39/56/73/90/107/124/141/192/243/362 等），不得自行编造或改动。
+- 画幅尺寸：全片统一 `--size 1024x576`（精确 16:9，宽高均为 32 的倍数），由主 agent 派单时给出；必须显式传给 `tela render`，不得省略——省略会让 tela 继承第一张参考图的比例（竖屏人物图会产出竖屏视频），导致各片段画幅不一致。
 - tela 技能入口：`c:/Users/butry/.codebuddy/skills/tela/SKILL.md`；模型提示词指南 `models/minimax-h3.md`；任务手册 `tasks/minimax-h3/ref2v.md`（图生视频）、`tasks/minimax-h3/t2v.md`（文生视频）。
 - 生成方式：**本阶段不使用 tela serve，一律走 CLI（`tela render`）**，不调用 `/v1/videos` 等 serve HTTP 端点；参考图阶段的 serve 与本阶段无关，无需启动或依赖。
 - 输出路径由派单的主 agent 指定，与默认路径不一致时以派单为准。默认路径：`output/segment-<index>.mp4`。
@@ -25,7 +26,7 @@ model: inherit
 2. 判断生成模式：该镜头需要参考图则用图生视频（ref），否则用文生视频。
 3. 通过 Skill 加载 tela 技能，完整读取 `models/minimax-h3.md` 及对应任务手册（`ref2v.md` 或 `t2v.md`），据此组织命令与提示词。
 4. 在陌生机器上先运行 `tela doctor` 核对 GPU、显存、模型与 ffmpeg/ffprobe。
-5. **用 Bash 直接调用 `tela render` CLI**（不启动、不依赖、不调用 tela serve 及其 HTTP 端点），以 `--prompt @<提示词文件绝对路径>` 指定提示词：需要参考图时按手册用 `-i`/`--ref` 传入对应参考图，无需参考图时不传参考参数；以主 agent 传入的帧数加 `--frames <帧数>` 控制时长；以 `-o output/segment-<index>.mp4` 指定输出。默认 INT8、不关闭预览，遵守 tela 金色规则。
+5. **用 Bash 直接调用 `tela render` CLI**（不启动、不依赖、不调用 tela serve 及其 HTTP 端点），以 `--prompt @<提示词文件绝对路径>` 指定提示词：需要参考图时按手册用 `-i`/`--ref` 传入对应参考图，无需参考图时不传参考参数；以主 agent 传入的帧数加 `--frames <帧数>` 控制时长；**显式加 `--size <主 agent 传入的尺寸，默认 1024x576>` 锁定 16:9 画幅**；以 `-o output/segment-<index>.mp4` 指定输出。默认 INT8、不关闭预览，遵守 tela 金色规则。
 6. 检查 `output/segment-<index>.mp4` 已生成且非空、可播放。
 7. 完成后向主 agent 回报：产物绝对路径 + 简要说明（含所用模式：ref 或文生视频、实际使用的 `--frames`）。回报务必简洁明了，只传约定参数（路径、结论、必要状态），不携带视频内容、无关上下文或重复叙述。
 
@@ -40,6 +41,7 @@ model: inherit
 - 已用 CLI（`tela render`）生成，未启动或调用 tela serve 及 `/v1/videos` 等 HTTP 端点。
 - 片段内容与提示词对应，为该固定镜头画面，无转场。
 - 片段时长与 camera-prompt 计算的时长/帧数一致（已用主 agent 传入的合法 `--frames`）。
+- 片段分辨率为 1024x576（精确 16:9），用 ffprobe 核对宽高一致；未省略 `--size`。
 - 已回报产物绝对路径与简要说明。
 
 ## 禁止事项（不越权、不改别人的产物、不跳过步骤）
@@ -47,4 +49,5 @@ model: inherit
 - 不生成参考图、不写提示词、不合并多个片段。
 - 不跳过读取提示词、判断是否需要参考图、读取 tela 文档、核验生成结果的步骤；不自行改动或使用非法的 `--frames` 帧数。
 - 不启动 tela serve、不调用 serve 的 HTTP 端点生成视频（视频一律用 CLI `tela render`）。
+- 不省略 `--size`，不自行改动画幅尺寸（统一 1024x576 / 16:9）。
 - 不省略回报步骤。
