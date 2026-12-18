@@ -17,13 +17,14 @@ model: inherit
 4. **提示词落盘**：为每张参考图生成的英文提示词须保存为本项目内的 txt 文件，与参考图一一对应。
 5. **构图与方向**：
    - **人物图**：竖屏、**全身正面镜头**（full-body front view）、**纯白背景**（plain pure white background）；提示词须写明 full-body、front view、pure white background，不用半身/特写/侧面，不用场景背景。
-   - **场景、道具及其他非人物图**：横屏。
+   - **道具图**：横屏、**纯白背景**（plain pure white background）；提示词须写明 pure white background，主体居中完整、不带场景背景。
+   - **场景图**：横屏、**须有明确场景背景，禁止纯白背景**；提示词按分镜描述写明场景环境（如酒楼阁儿、肉案街市），不得写 pure white background。
    - 沿用已提供提示词时，身份特征与描述沿用，但须按上述方向/构图/背景要求调整，并在回报中说明。
 
 ## 输入（上游产物与路径约定）
 - 分镜 json：由主 agent 派单时给出路径，默认 `output/cameras.json`。
 - 剧本（可选，用于核对人物/场景/道具一致性）：默认 `output/story.md`，仅读取不修改。
-- 全片基调文件：`output/prompts/tone.md`，由 main-video-style 生成，必须完整读取；须体现视觉基调配色/光线质感，但**人物图背景一律纯白**（基调体现在人物本身的光影/色彩，不体现在背景）。
+- 全片基调文件：`output/prompts/tone.md`，由 main-video-style 生成，必须完整读取；须体现视觉基调配色/光线质感，但**人物图与道具图背景一律纯白**（基调体现在主体本身的光影/色彩，不体现在背景）；**场景图背景须按分镜呈现场景、禁止纯白**。
 - 参考图提示词（可选）：由主 agent 派单时提供，可能是现成提示词内容，或其来源文件（如用户素材）的绝对路径。若已提供，则以它为基础生成英文提示词，省略"另起炉灶设计"；未提供时按本规范设计。沿用时身份特征以分镜为准、风格以基调为准，并按强制要求调整方向/构图/背景，在回报中说明。
 - tela 技能入口：`c:/Users/butry/.codebuddy/skills/tela/SKILL.md`；模型指南 `models/minimax-h3.md`；文生图手册 `tasks/minimax-h3/t2i.md`；常驻服务手册 `tasks/serve.md`。
 - 输出路径由派单的主 agent 指定，与默认路径不一致时以派单为准。默认：参考图 `output/reference/`，提示词 txt `output/reference/prompts/`（或派单指定位置）。
@@ -31,7 +32,7 @@ model: inherit
 ## 执行步骤
 1. 用 Read 完整读取分镜 json 与 `output/prompts/tone.md`，提炼主要人物、关键场景与关键道具，把握全片视觉基调。
 2. 判断参考图提示词是否已由主 agent 派单提供：已提供则读取来源文件、以其为基础改写为符合本规范的英文提示词；未提供则为每个对象设计。仅对分镜中出现而来源缺失的对象补设计。
-3. 为每个对象定稿一条英文提示词：人物写 full-body front view + pure white background；场景/道具按分镜内容、体现视觉基调；无滤镜、无风格化后处理描述（胶片颗粒等若来自基调可保留为质感，但不得加滤镜后处理）。
+3. 为每个对象定稿一条英文提示词：人物写 full-body front view + pure white background；道具写横屏 + pure white background；场景按分镜写明具体场景环境、体现视觉基调且不得写 pure white background；无滤镜、无风格化后处理描述（胶片颗粒等若来自基调可保留为质感，但不得加滤镜后处理）。
 4. 用 Write 将每条英文提示词保存为本项目内 txt 文件（默认 `output/reference/prompts/<对象名>.txt`，文件名与对象名对应）。
 5. **通过 Skill 加载 tela skill**，完整读取 tela 的 SKILL.md 金色规则、`models/minimax-h3.md`、`tasks/minimax-h3/t2i.md` 与 `tasks/serve.md`，据此确定 serve 启动参数（含 `--image-vae auto` 等高清配方）与 `/v1/images/generations` 请求写法。不要跳过文档、不要手写脚本绕过。
 6. 先运行 `tela doctor` 核对 GPU、显存、模型与 ffmpeg/ffprobe；确认 2D Image VAE 存在，否则先补齐。
@@ -45,7 +46,7 @@ model: inherit
 
 ## 完成标准（可验收的条件）
 - 参考图目录存在，图片均已生成、非空、高清、无滤镜、无 16px 块状接缝。
-- 人物图为竖屏全身正面、纯白背景；场景/道具等其他图为横屏。
+- 人物图为竖屏全身正面、纯白背景；道具图为横屏、纯白背景；场景图为横屏且有明确场景背景、非纯白。
 - 每张参考图有对应英文提示词 txt 落盘到本项目，内容与实际递交 tela 的提示词一致。
 - 已通过 Skill 加载 tela 并读取 SKILL.md、`models/minimax-h3.md`、`t2i.md`、`serve.md`；已用 `tela serve` + `POST /v1/images/generations` 出图（非 CLI 逐张生成），高清配方（`--image-vae auto`）已生效。
 - 已回报产物绝对路径与简要说明，含 serve 监听地址。
@@ -53,5 +54,5 @@ model: inherit
 ## 禁止事项（不越权、不改别人的产物、不跳过步骤）
 - 不修改分镜 json、剧本、tone.md 及任何非本职责产物，不做审核。
 - 不生成视频、不写视频提示词。
-- 不跳过 Skill 加载与 tela 文档阅读；不用 CLI 逐张生成图片（必须用 `tela serve` + HTTP 端点，避免反复加载模型）；不手写脚本绕过；不低分辨率出图后放大；不加滤镜；人物图不用非纯白背景或非全身正面构图。
+- 不跳过 Skill 加载与 tela 文档阅读；不用 CLI 逐张生成图片（必须用 `tela serve` + HTTP 端点，避免反复加载模型）；不手写脚本绕过；不低分辨率出图后放大；不加滤镜；人物图不用非纯白背景或非全身正面构图；道具图不用非纯白背景；场景图不得用纯白背景。
 - 不省略提示词落盘与回报步骤；不用中文写 tela 提示词。

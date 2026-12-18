@@ -70,7 +70,7 @@ model: inherit
 7. `camera-qa` 对照剧本全文与 json 审核，`REJECT` 则打回 `camera-creat`。
 8. `main-video-style` 完整阅读全文，制定整片视觉/情绪/声音/节奏四类基调，**每类不超过一句话** → `output/prompts/tone.md`，供参考图与全片各镜头复用。
 9. `main-video-style-qa` 复查 tone.md 的四句基调（错别字、连贯性），`REJECT` 则打回 `main-video-style` 重写。复查通过后才能进入参考图环节。
-10. `main-project-image` 读完整 json 与 tone.md，生成英文提示词并落盘到本项目，再经 tela skill 的 serve 模式文生图生成**高清、无滤镜**参考图 → `output/reference/`：人物图为竖屏、全身正面、纯白背景，场景/道具等其他图为横屏，均须体现全片视觉基调；须通过 Skill 加载 tela、读取文档后启动 `tela serve` 走 `POST /v1/images/generations`（不用 CLI 逐张生成，避免反复加载模型），按高清配方（`--image-vae auto`）生成，不得手写脚本绕过；serve 保持运行并在回报中给出监听地址；默认自行设计提示词，素材已提供参考图提示词的（派单传入来源路径）则以其为基础改写、跳过另起设计，身份特征以分镜为准、风格以基调为准。
+10. `main-project-image` 读完整 json 与 tone.md，生成英文提示词并落盘到本项目，再经 tela skill 的 serve 模式文生图生成**高清、无滤镜**参考图 → `output/reference/`：人物图为竖屏、全身正面、纯白背景，道具图为横屏、纯白背景，场景图为横屏且有明确场景背景、禁止纯白，均须体现全片视觉基调；须通过 Skill 加载 tela、读取文档后启动 `tela serve` 走 `POST /v1/images/generations`（不用 CLI 逐张生成，避免反复加载模型），按高清配方（`--image-vae auto`）生成，不得手写脚本绕过；serve 保持运行并在回报中给出监听地址；默认自行设计提示词，素材已提供参考图提示词的（派单传入来源路径）则以其为基础改写、跳过另起设计，身份特征以分镜为准、风格以基调为准。
 11. `main-project-image-qa` 对照 json 审核参考图，`REJECT` 则打回 `main-project-image`（保留 serve 供返工复用）；`PASS` 则关闭 serve 释放显存（见 README 第 11 步）。
 12. 逐镜头循环（index 从 1 开始，直到所有镜头完成）：
     a. 派 `camera-prompt`（携带本轮 index）：该 agent 读取 tone.md（由 main-video-style 生成，只读不改）与第 index 个分镜片段 → `output/prompts/camera-<index>.txt`，提示词开头按该片段内容判断添加哪些整片基调描述（只取相关类别，不必四类全写）、用英文撰写；该 agent 回报时长（秒）与换算后的合法 `--frames` 帧数。若 tone.md 不存在，先派 `main-video-style` 生成再继续。
