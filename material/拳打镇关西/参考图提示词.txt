@@ -1,0 +1,39 @@
+
+参考图提示词：
+人物参考图提示词 (Character Prompts)
+1. 鲁达 / 鲁提辖 (Lu Da)
+Cinematic medium portrait, a burly ancient Chinese military officer. He has a thick, full beard and glaring, furious eyes with a majestic and oppressive aura. Wearing Song dynasty green official robes and a blue headscarf, with a highly muscular build. Ancient street background. Hard rim lighting on his rough skin, tough and rugged martial arts style, hyper-realistic, 8k.
+
+2. 史进 / 九纹龙 (Shi Jin)
+Cinematic portrait, a young and handsome ancient Chinese martial artist. He has a heroic aura and is wearing a stylish, well-fitted Song dynasty martial arts outfit. His chest and arms are partially exposed, clearly showing nine intricate dragon tattoos. Sharp eyes, confident posture. Soft daylight, highly detailed, historical realism.
+
+3. 李忠 / 打虎将 (Li Zhong)
+Medium portrait, a lean and weathered ancient Chinese street performer and martial artist. He looks practical and slightly older, wearing simple, dusty, and worn-out martial arts clothes with cloth wrappings around his waist. A hint of street-smart cunning in his eyes. Standing in a traditional marketplace, cinematic lighting, realistic texture.
+
+4. 酒保 (The Tavern Waiter)
+Medium shot, an ancient Chinese tavern waiter. He is wearing simple coarse cloth clothes of the Song dynasty, with a white towel draped over his shoulder. He has a respectful, subservient expression, bowing slightly. The background is a traditional wooden tavern with wooden tables and wine jars. Warm indoor lighting, realistic.
+
+5. 郑屠 / 镇关西 (Zheng Tu)
+Medium shot character design, a fat ancient Chinese butcher. Bald head, face full of fat and flesh. He is wearing a greasy, dark cloth apron, bare sweaty chest. Holding a cleaver, looking arrogant and aggressive. Street market background with a meat counter. Harsh top lighting, highlighting the greasy and vulgar marketplace vibe, hyper-realistic.
+
+6. 店小二 (The Butcher's Shop Assistant)
+Medium shot, a young ancient Chinese shop assistant. Wearing a simple, dirty cloth apron. He has a shocked and terrified expression, standing frozen with his mouth open, watching a fight. Background is a messy ancient butcher shop. Daylight, realistic, dramatic tension.
+
+7. 围观路人 (Bystanders)
+Wide shot, a crowd of ancient Chinese bystanders in Song dynasty clothing. They are standing on a dusty street, watching a fight with expressions of shock, fear, and disbelief. Some are stepping back. Dynamic composition, cinematic depth of field, blurred background, warm afternoon sunlight.
+
+8. 金翠莲 (Jin Cuilian - Mentioned in text)
+Medium portrait, a beautiful but tragic young ancient Chinese woman. She looks pale, thin, and sorrowful, wearing plain and slightly tattered traditional clothes. Tears in her eyes, a deeply distressed expression. Dim lighting, melancholic atmosphere, cinematic realism.
+
+关键场景提示词：
+1. 潘家酒馆
+Wide angle scene, traditional Chinese two-story tavern interior in Song dynasty style. Wooden attic structure, antique square tables with coarse ceramic wine bowls and simple dishes. Carved wooden railings by the window, sunlight streaming through the wooden window frames with floating dust in the air. Ancient, peaceful, and cinematic lighting.
+2. 肉铺与街巷
+Epic cinematic full shot, center of an ancient marketplace street. On one side, a crude wooden butcher shop with a greasy cutting board, shiny boning knives, and raw meat. On the other side, a dusty bluestone road. Blurred ancient bystanders in the background. Tense atmosphere, high contrast daylight and strong shadows, impending martial arts combat, highly detailed.
+
+关键道具提示词：
+1. 荷叶包肉馅
+Still life close-up shot. Several meat packages tightly wrapped in dried lotus leaves, placed on a wooden cutting board. The lotus leaves are soaked with meat juice, and extremely finely minced meat is scattered on the edges. Hyper-realistic, clear texture of the meat and the veins of the lotus leaves.
+
+2.  剔骨刀
+Close-up shot, an ancient iron boning knife with a wooden handle. The blade is worn and glinting with a cold light. Held tightly by a rough, fat hand. Blurred meat counter and pork bones in the background. Cold-toned reflections, dangerous and murderous vibe, cinematic lighting.
