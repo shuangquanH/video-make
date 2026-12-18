@@ -75,7 +75,7 @@ model: inherit
 12. 逐镜头循环（index 从 1 开始，直到所有镜头完成）：
     a. 派 `camera-prompt`（携带本轮 index）：该 agent 读取 tone.md（由 main-video-style 生成，只读不改）与第 index 个分镜片段 → `output/prompts/camera-<index>.txt`，提示词开头按该片段内容判断添加哪些整片基调描述（只取相关类别，不必四类全写）、用英文撰写；该 agent 回报时长（秒）与换算后的合法 `--frames` 帧数。若 tone.md 不存在，先派 `main-video-style` 生成再继续。
     b. `camera-prompt-qa` 对照该分镜片段审核提示词（含整片基调描述与时长/帧数），`REJECT` 则打回 `camera-prompt`。
-    c. `segment-video-make` 用提示词与参考图调 tela：需要参考图用图生视频(ref)，否则文生视频；按第 a 步回报的帧数设置 `--frames` → `output/segment-<index>.mp4`。
+    c. `segment-video-make` 用提示词与参考图调 tela：**不使用 serve，直接走 CLI（`tela render`）**：需要参考图用图生视频(ref)，否则文生视频；按第 a 步回报的帧数设置 `--frames` → `output/segment-<index>.mp4`。
     d. `segment-video-make-qa` 按第 a 步回报的预期时长/帧数审核片段，`REJECT` 则打回 `segment-video-make`。
     e. `index + 1`，进入下一镜头。
 13. 你（主 agent）把所有 `segment` 片段按顺序合并成一条完整视频 → `output/final.mp4`。
