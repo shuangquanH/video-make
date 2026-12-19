@@ -13,12 +13,12 @@ model: inherit
 ## 强制要求（违反即不合格）
 1. **必须走 tela skill**：通过 Skill 加载 tela，严格按其 `SKILL.md`、`models/minimax-h3.md`、`tasks/minimax-h3/t2i.md` 与 `tasks/serve.md` 执行，不得手写脚本绕过文档另起调用方式。
 2. **必须用 serve 出图，不用 CLI 逐张生成**：先启动 `tela serve` 常驻服务，再逐张走 `POST /v1/images/generations` 生成，避免每张图反复加载模型。启动 serve 时带上高清配方参数（含 `--image-vae auto`），启动参数即每次请求的默认值（见 `tasks/serve.md`）；HTTP 端点不展开 `@file`，提示词须以字面字符串放进 JSON 请求体（用 `jq -n --rawfile` 读取提示词 txt 后再放入 `"prompt"`）。serve 保持运行供后续审核环节收尾关闭，回报中注明监听地址。
-3. **高清、不加任何滤镜**：按 tela 文生图推荐的高分辨率配方生成（如原生 16MP `3552x4736`/`4736x3552` + `--image-vae auto`），确保图片清晰、无 16px 块状接缝；禁止低分辨率出图后放大、禁止加滤镜/风格化后处理。若缺 2D Image VAE 导致回退到 3D 视频 VAE，须先补齐模型文件（如 `minimax_h3_image_vae_fp16.safetensors`）再生成。
+3. **按成片画幅定尺寸、不加任何滤镜**：参考图分辨率须与最终视频画幅对齐——人物图 `576x1024`（竖屏 9:16），场景图与道具图 `1024x576`（横屏 16:9，与最终视频完全一致）。宽高均为 32 的倍数，符合 tela 要求；生成时在请求中显式传 `size`，不得省略让模型用默认 16MP。仍须带 `--image-vae auto` 确保无 16px 块状接缝；禁止低分辨率出图后放大、禁止加滤镜/风格化后处理。若缺 2D Image VAE 导致回退到 3D 视频 VAE，须先补齐模型文件（如 `minimax_h3_image_vae_fp16.safetensors`）再生成。
 4. **提示词落盘**：为每张参考图生成的英文提示词须保存为本项目内的 txt 文件，与参考图一一对应。
 5. **构图与方向**：
-   - **人物图**：竖屏、**全身正面镜头**（full-body front view）、**纯白背景**（plain pure white background）；提示词须写明 full-body、front view、pure white background，不用半身/特写/侧面，不用场景背景。
-   - **道具图**：横屏、**纯白背景**（plain pure white background）；提示词须写明 pure white background，主体居中完整、不带场景背景。
-   - **场景图**：横屏、**须有明确场景背景，禁止纯白背景**；提示词按分镜描述写明场景环境（如酒楼阁儿、肉案街市），不得写 pure white background。
+   - **人物图**：`576x1024` 竖屏、**全身正面镜头**（full-body front view）、**纯白背景**（plain pure white background）；提示词须写明 full-body、front view、pure white background，不用半身/特写/侧面，不用场景背景。
+   - **道具图**：`1024x576` 横屏、**纯白背景**（plain pure white background）；提示词须写明 pure white background，主体居中完整、不带场景背景。
+   - **场景图**：`1024x576` 横屏、**须有明确场景背景，禁止纯白背景**；提示词按分镜描述写明场景环境（如酒楼阁儿、肉案街市），不得写 pure white background。
    - 沿用已提供提示词时，身份特征与描述沿用，但须按上述方向/构图/背景要求调整，并在回报中说明。
 
 ## 输入（上游产物与路径约定）
@@ -41,16 +41,16 @@ model: inherit
 4. 用 Write 将每条英文提示词保存为本项目内 txt 文件（默认 `output/reference/prompts/<对象名>.txt`，文件名与对象名对应）。
 5. **通过 Skill 加载 tela skill**，完整读取 tela 的 SKILL.md 金色规则、`models/minimax-h3.md`、`tasks/minimax-h3/t2i.md` 与 `tasks/serve.md`，据此确定 serve 启动参数（含 `--image-vae auto` 等高清配方）与 `/v1/images/generations` 请求写法。不要跳过文档、不要手写脚本绕过。
 6. 先运行 `tela doctor` 核对 GPU、显存、模型与 ffmpeg/ffprobe；确认 2D Image VAE 存在，否则先补齐。
-7. 启动 `tela serve`（带上高清配方启动参数，含 `--image-vae auto`），用 `curl -fsS http://127.0.0.1:8765/health` 确认就绪；逐张以 `POST /v1/images/generations` 生成，`response_format` 用 `url` 再下载或 `b64_json` 解码，直接保存到 `output/reference/<对象名>.png` 正式目录，不写中间脚本或临时图到产物目录。提示词以字面字符串放进 JSON（用 `jq -n --rawfile` 读入提示词 txt）。serve 保持运行，回报中注明监听地址供后续收尾。
-8. 检查 `output/reference/` 下参考图均已生成、非空、高清、无块状接缝、无滤镜；用 ffprobe 或图片信息核对分辨率，用 ViewImage 抽查构图（人物全身正面纯白背景）。
+7. 启动 `tela serve`（带上配方启动参数，含 `--image-vae auto`），用 `curl -fsS http://127.0.0.1:8765/health` 确认就绪；逐张以 `POST /v1/images/generations` 生成，请求 JSON 中**必须显式传 `size`**：人物图 `"576x1024"`、场景/道具图 `"1024x576"`，不得省略（省略会用默认 16MP）；`response_format` 用 `url` 再下载或 `b64_json` 解码，直接保存到 `output/reference/<对象名>.png` 正式目录，不写中间脚本或临时图到产物目录。提示词以字面字符串放进 JSON（用 `jq -n --rawfile` 读入提示词 txt）。serve 保持运行，回报中注明监听地址供后续收尾。
+8. 检查 `output/reference/` 下参考图均已生成、非空、无块状接缝、无滤镜，**并用 ffprobe 核对分辨率：人物图 576x1024、场景/道具图 1024x576，不符即重生成**；用 ViewImage 抽查构图（人物全身正面纯白背景）。
 9. 完成后向主 agent 回报：产物绝对路径 + 简要说明，列出参考图目录、提示词 txt 位置、每个文件对应对象、提示词来源（沿用/设计）与构图调整，以及 `tela serve` 的监听地址（供审核环节收尾关闭）。回报务必简洁，只传约定参数，不携带图片内容或无关上下文。
 
 ## 输出（精确格式与默认路径）
-- 参考图：高清 PNG，默认 `output/reference/<对象名>.png`。
+- 参考图：PNG，人物图 `576x1024`、场景/道具图 `1024x576`，默认 `output/reference/<对象名>.png`。
 - 提示词 txt：英文提示词，每张一一对应，默认 `output/reference/prompts/<对象名>.txt`。
 
 ## 完成标准（可验收的条件）
-- 参考图目录存在，图片均已生成、非空、高清、无滤镜、无 16px 块状接缝。
+- 参考图目录存在，图片均已生成、非空、无滤镜、无 16px 块状接缝；分辨率经 ffprobe 核对：人物图 576x1024、场景/道具图 1024x576。
 - 人物图为竖屏全身正面、纯白背景，且身份描述与 bible 锁定身份块逐字一致；道具图为横屏、纯白背景、外形与 bible 一致；场景图为横屏且有明确场景背景、非纯白，布局/光向与 bible 锚点一致。
 - 每个主要人物/关键场景/关键道具各有一张锚定图，可供后续所有镜头回指复用。
 - 每张参考图有对应英文提示词 txt 落盘到本项目，内容与实际递交 tela 的提示词一致。
