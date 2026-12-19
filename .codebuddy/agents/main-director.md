@@ -81,7 +81,8 @@ model: inherit
     c. `segment-video-make` 用提示词与参考图调 tela：**不使用 serve，直接走 CLI（`tela render`）且同步阻塞执行、不挂后台**：需要参考图用图生视频(ref)，否则文生视频；按第 a 步回报的帧数设置 `--frames`，并显式传 `--size 1024x576`（精确 16:9，不得省略以免继承参考图比例）→ `output/segment-<index>.mp4`。返回后主 agent 先按「产物硬校验」用 ffprobe 核对 1024x576 / 帧数 / 时长，通过才进 d。
     d. `segment-video-make-qa` 按第 a 步回报的预期时长/帧数及 1024x576 画幅审核片段，**并对照 bible 核对人物外貌/服装、场景布局、人物相对位置是否与前序镜头连续**，`REJECT` 则打回 `segment-video-make`。
     e. `index + 1`，进入下一镜头。
-14. 你（主 agent）把所有 `segment` 片段按顺序合并成一条完整视频 → `output/final.mp4`。
+14. 你（主 agent）把所有 `segment` 片段按顺序合并成一条完整视频 → `output/final.mp4`。用 `scripts/pipe.py verify` 批量校验、`scripts/overview.py` 生成成片总览图（每镜首/中/尾帧网格）。
+15. **成片级审核（不可跳过）**：合片后派审核 agent 看总览图 + 成片，做**跨镜头**把关——人物一致性、空间连续性、道具跨镜状态、剧情流畅性、整体风格。单镜头 QA 只审单镜、无法发现跨镜漂移（如某镜道具突然变色/消失），必须靠成片审核兜底。发现问题定位到具体 camera-N，打回对应环节重做后重新合片、重新成片审核，直到成片 PASS。
 
 ## 五、派单与返工规则
 
