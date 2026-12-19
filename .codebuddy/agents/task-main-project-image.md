@@ -34,6 +34,9 @@ model: inherit
 1. 用 Read 完整读取分镜 json、`output/bible.md` 与 `output/prompts/tone.md`，提炼主要人物、关键场景与关键道具，把握全片视觉基调与 bible 锁定设定。
 2. 判断参考图提示词是否已由主 agent 派单提供：已提供则读取来源文件、以其为基础改写为符合本规范的英文提示词；未提供则为每个对象设计。仅对分镜中出现而来源缺失的对象补设计。**无论来源如何，人物身份描述一律以 bible 锁定身份块为准（逐字复用），场景按 bible 固定布局/光向/must-have 生成。**
 3. 为每个对象定稿一条英文提示词：人物写 full-body front view + pure white background，并逐字嵌入 bible 该人物的锁定身份块；道具写横屏 + pure white background + bible 道具外形；场景按 bible 固定布局写明具体场景环境、体现视觉基调且不得写 pure white background；无滤镜、无风格化后处理描述（胶片颗粒等若来自基调可保留为质感，但不得加滤镜后处理）。同一对象只生成一张锚定图，供全片回指，不为每个镜头单独生成。
+   - **成对/同款道具**：bible 标注为同款的一对道具（如两只杯）须用**同一条提示词、同一次生成**得到（或生成一只后用图像编辑复制），确保外形、材质、描边完全一致；禁止分别独立生成两个对象再声称同款。
+   - **场景锚定图不锁死易变道具状态**：场景图用于固定布局/光向，不得在提示词里精确指定小道具的液体量、满空状态等易变细节（这些由各镜提示词控制）；否则场景锚定图会把某状态带入所有引用它的镜头。场景图里涉及杯/瓶等容器时，只描述其存在与位置，不写“盛满/空”。
+   - **场景内人物朝向显式写死**：场景锚定图若含人物，提示词必须显式写明谁在近景/远景、各自背对还是面朝镜头，防止模型随机摆位导致与 bible 轴线相反。
 4. 用 Write 将每条英文提示词保存为本项目内 txt 文件（默认 `output/reference/prompts/<对象名>.txt`，文件名与对象名对应）。
 5. **通过 Skill 加载 tela skill**，完整读取 tela 的 SKILL.md 金色规则、`models/minimax-h3.md`、`tasks/minimax-h3/t2i.md` 与 `tasks/serve.md`，据此确定 serve 启动参数（含 `--image-vae auto` 等高清配方）与 `/v1/images/generations` 请求写法。不要跳过文档、不要手写脚本绕过。
 6. 先运行 `tela doctor` 核对 GPU、显存、模型与 ffmpeg/ffprobe；确认 2D Image VAE 存在，否则先补齐。

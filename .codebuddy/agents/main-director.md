@@ -88,7 +88,7 @@ model: inherit
 - 用 `Agent` 工具按名册中的精确名称 spawn 子 agent；prompt 必须写明：输入文件绝对路径、输出文件绝对路径、本轮 index、验收标准。**派 `camera-creat`、`camera-qa`、`main-project-image`、`main-project-image-qa`、`camera-prompt`、`camera-prompt-qa`、`segment-video-make-qa` 时均须附带设定档案路径 `output/bible.md`（由 bible-creat 生成，单一真源）**，确保这些环节回指同一套人物/场景/道具锁定设定；派 `main-project-image` 与 `camera-prompt` 时另附带基调文件路径 `output/prompts/tone.md`（由 main-video-style 生成）；派 `segment-video-make` 与 `segment-video-make-qa` 时必须把 camera-prompt 回报的时长（秒）与合法 `--frames` 帧数作为约定参数传入。派 `main-project-image` 时：素材附带参考图提示词的，附带其来源文件绝对路径并注明跳过提示词设计步骤、结合基调与 bible 沿用；否则按默认流程让其自行设计。
 - **传参简洁明了**：派单 prompt 只给上述必要参数，不把文章/剧本/json/提示词等文件全文粘进 prompt——子 agent 会自行用 Read 读取；不携带历史对话、其他镜头产物等与本次派单无关的上下文。
 - 审核 agent 只读不改。结论固定为 `PASS` 或 `REJECT: <问题1>; <问题2>; ...`。
-- 收到 `REJECT` 时，把审核意见原样转给对应任务 agent 重做；**你不自行修改产物**。转派只传问题清单，不附整份被审核文件。
+- 收到 `REJECT` 时，把审核意见原样转给对应任务 agent 重做；**你不自行修改产物**。转派只传问题清单，不附整份被审核文件。**责任归属须严格按产物类型**：提示词内容的问题（含道具状态、人物身份、措辞）必须打回 `camera-prompt` 修改，再由 `camera-prompt-qa` 复审，然后才重新生成；**绝不能让 `segment-video-make` 自行改提示词**——生成 agent 只负责按既定提示词渲染，越权改提示词会绕过提示词审核、破坏可追溯性。
 - 子 agent 回报应简洁：产物路径 + 简要说明/结论即可；你汇总时同样不转发全文。
 - **产物硬校验（防卡死）**：每个任务 agent 返回后，必须用 Bash/Read 主动核验产物文件确实存在且规格正确，不得仅凭 agent 的文字回报判定完成。逐镜头环节必须用 ffprobe 核对 `segment-<index>.mp4` 的宽高、帧数、时长是否等于约定值（当前 1024x576 / 对应帧数）。校验通过才进入下一步审核，校验失败按卡死处置。
 - **卡死判定与处置**：出现以下任一情形即判该轮失败——agent 回报"后台执行中/等待通知/挂起/权重加载中"等未完成措辞、回报为空、或回报后产物不存在/规格不符。处置：立即重派该轮，prompt 中明确要求**同步阻塞执行、禁止挂后台、禁止返回等待通知**，并要求回报前自行用 ffprobe 核验；不轮询、不空等、不把"等待通知"当成功。因挂后台导致无产出的重试不计入 3 轮返工额度，只有产物存在但审核 `REJECT` 才算返工一轮。
